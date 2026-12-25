@@ -1,0 +1,12 @@
+#!/bin/sh
+#############################
+# GPIO PINS CONFIGURATION
+#############################
+#wifi Power  ---  
+gio -do 5 0
+gio -s 5 1
+sleep 1
+gio -s 5 0
+
+# camweb standalone panel: serves :8088 from the camera (works with the PC turned off)
+(/bak/camweb/camd >/dev/null 2>&1 </dev/null &)

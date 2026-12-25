@@ -1,0 +1,804 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>camweb — EYEPLUS_DEV</title>
+<style>
+:root{
+  --bg:#0f1317;
+  --bg-2:#131920;
+  --panel:#161c23;
+  --panel-2:#1b232c;
+  --line:#2a3541;
+  --line-2:#364452;
+  --ink:#e8eef4;
+  --muted:#8494a3;
+  --dim:#5b6a78;
+  --amber:#ffb224;
+  --amber-ink:#1c1300;
+  --cyan:#6fd3e6;
+  --red:#ff6b6b;
+  --green:#9fe870;
+  --mono:"Cascadia Mono","Consolas","Lucida Console",monospace;
+  --ui:"Bahnschrift","DIN Alternate","Segoe UI",system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0;background:var(--bg);color:var(--ink);font-family:var(--ui);
+  font-size:14px;line-height:1.35;-webkit-font-smoothing:antialiased;
+  background-image:linear-gradient(rgba(255,255,255,.018) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.018) 1px,transparent 1px);
+  background-size:28px 28px;
+}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+.mono{font-family:var(--mono)}
+::selection{background:var(--amber);color:var(--amber-ink)}
+
+/* ---------- shell ---------- */
+.wrap{max-width:1460px;margin:0 auto;padding:18px 20px 28px;display:flex;flex-direction:column;gap:14px;min-height:100%}
+header.top{display:flex;align-items:center;gap:18px;flex-wrap:wrap;padding:2px 2px 12px;border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:baseline;gap:12px}
+.brand h1{font-size:22px;font-weight:600;letter-spacing:.2px;margin:0}
+.brand .sub{font-family:var(--mono);font-size:12px;color:var(--muted)}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}
+.chip{display:inline-flex;align-items:center;gap:7px;padding:4px 9px;border:1px solid var(--line);border-radius:3px;background:var(--panel);font-family:var(--mono);font-size:12px;color:var(--muted);white-space:nowrap}
+.chip .lamp{width:7px;height:7px;border-radius:50%;background:var(--dim);box-shadow:none}
+.chip.on{color:var(--ink);border-color:var(--line-2)}
+.chip.on .lamp{background:var(--green)}
+.chip.bad .lamp{background:var(--red)}
+.clock{font-family:var(--mono);font-size:12px;color:var(--muted);padding-left:12px;border-left:1px solid var(--line)}
+
+/* ---------- grid ---------- */
+.grid{display:grid;grid-template-columns:minmax(0,2.05fr) minmax(320px,1fr);gap:14px;align-items:stretch}
+.col{display:flex;flex-direction:column;gap:14px;min-width:0}
+
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:3px;display:flex;flex-direction:column;min-width:0;position:relative}
+.panel > .ph{display:flex;align-items:center;gap:10px;padding:9px 12px;border-bottom:1px solid var(--line);min-height:38px}
+.panel > .ph .t{font-size:13px;font-weight:600;letter-spacing:.2px}
+.panel > .ph .meta{font-family:var(--mono);font-size:11px;color:var(--muted);margin-left:auto;display:flex;gap:8px;align-items:center}
+.panel > .pb{padding:12px;min-width:0}
+
+/* ---------- viewer ---------- */
+.viewer{padding:0;overflow:hidden}
+.stage{position:relative;background:#070a0c;aspect-ratio:16/9;overflow:hidden}
+.stage img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block}
+.stage .off{position:absolute;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;gap:6px;background:repeating-linear-gradient(135deg,#0c1115,#0c1115 10px,#0a0e12 10px,#0a0e12 20px);color:var(--muted);font-family:var(--mono);font-size:13px;text-align:center;padding:20px}
+.stage.offline .off{display:flex}
+.corners i{position:absolute;width:16px;height:16px;border:2px solid var(--amber);opacity:.85;pointer-events:none;z-index:3}
+.corners i:nth-child(1){left:10px;top:10px;border-right:0;border-bottom:0}
+.corners i:nth-child(2){right:10px;top:10px;border-left:0;border-bottom:0}
+.corners i:nth-child(3){left:10px;bottom:10px;border-right:0;border-top:0}
+.corners i:nth-child(4){right:10px;bottom:10px;border-left:0;border-top:0}
+.stage .hud{position:absolute;left:32px;bottom:14px;right:32px;display:flex;gap:10px;align-items:flex-end;z-index:2;pointer-events:none}
+.stage .hud .tag{background:rgba(9,12,15,.72);border:1px solid rgba(255,178,36,.35);color:var(--amber);font-family:var(--mono);font-size:11px;padding:2px 7px;border-radius:2px;backdrop-filter:blur(2px)}
+.stage .hud .tag.c{color:var(--cyan);border-color:rgba(111,211,230,.3)}
+.stage .hud .right{margin-left:auto;text-align:right}
+.stage .scan{position:absolute;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--amber),transparent);opacity:0;z-index:2;pointer-events:none}
+.stage.booting .scan{animation:scan 1.1s ease-out 1}
+@keyframes scan{0%{top:0;opacity:.8}100%{top:100%;opacity:0}}
+.viewer .strip{display:flex;gap:8px;align-items:center;padding:9px 12px;border-top:1px solid var(--line);flex-wrap:wrap}
+.viewer .strip .stat{font-family:var(--mono);font-size:11px;color:var(--muted);margin-right:auto;white-space:nowrap}
+.viewer .strip .stat b{color:var(--cyan);font-weight:400}
+
+/* ---------- buttons ---------- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:7px 12px;border:1px solid var(--line-2);background:var(--panel-2);border-radius:3px;color:var(--ink);font-size:13px;font-weight:500;user-select:none;transition:background .08s,border-color .08s,transform .05s}
+.btn:hover{border-color:var(--muted)}
+.btn:active,.btn.down{transform:translateY(1px);background:#232d38}
+.btn:focus-visible{outline:2px solid var(--amber);outline-offset:1px}
+.btn.sm{padding:4px 9px;font-size:12px}
+.btn.amber{border-color:var(--amber);color:var(--amber)}
+.btn.amber:hover{background:rgba(255,178,36,.1)}
+.btn.on{background:var(--amber);border-color:var(--amber);color:var(--amber-ink);font-weight:600}
+.btn.danger{border-color:rgba(255,107,107,.55);color:var(--red)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+
+/* ---------- ptz ---------- */
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;max-width:260px;margin:0 auto}
+.pad .btn{height:46px;padding:0;font-size:17px;font-family:var(--mono);touch-action:none;-webkit-touch-callout:none}
+.pad .stop{color:var(--red);border-color:rgba(255,107,107,.5);font-size:13px}
+.row{display:flex;gap:6px}
+.row + .row{margin-top:6px}
+.row > .btn{flex:1}
+.seg{display:flex;border:1px solid var(--line-2);border-radius:3px;overflow:hidden;flex:1}
+.seg button{flex:1;border:0;background:var(--panel-2);padding:6px 4px;font-size:12px;color:var(--muted);border-right:1px solid var(--line-2)}
+.seg button:last-child{border-right:0}
+.seg button:hover{color:var(--ink)}
+.seg button.on{background:rgba(255,178,36,.16);color:var(--amber);font-weight:600;box-shadow:inset 0 -2px 0 var(--amber)}
+.grp{margin-top:12px}
+.grp:first-child{margin-top:0}
+.grp .lbl{display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:5px}
+.grp .lbl .v{font-family:var(--mono);color:var(--dim);font-size:11px}
+.rawcgi{display:flex;gap:6px;margin-top:12px;padding-top:12px;border-top:1px dashed var(--line)}
+.rawcgi input{flex:1;min-width:0;background:#0d1217;border:1px solid var(--line);border-radius:3px;padding:6px 8px;font-family:var(--mono);font-size:12px;color:var(--ink)}
+.rawcgi input:focus{outline:none;border-color:var(--amber)}
+
+/* ---------- terminal ---------- */
+.term-panel{flex:1;min-height:420px}
+.term{position:relative;background:#0a0f12;border-top:0;flex:1;overflow:auto;padding:10px 12px;font-family:var(--mono);font-size:12.5px;line-height:1.42;color:#cfe3d6;white-space:pre-wrap;word-break:break-word;min-height:330px;max-height:56vh;cursor:text;outline:none}
+.term .cur{display:inline-block;width:7px;height:14px;background:var(--amber);vertical-align:-2px;animation:blink 1.05s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.qchips{display:flex;gap:5px;flex-wrap:wrap;padding:8px 12px;border-bottom:1px solid var(--line);background:var(--bg-2)}
+.qchips button{font-family:var(--mono);font-size:11px;padding:3px 8px;border:1px solid var(--line);background:var(--panel);color:var(--muted);border-radius:2px}
+.qchips button:hover{color:var(--amber);border-color:var(--amber)}
+.ws-state{display:inline-flex;align-items:center;gap:6px;font-family:var(--mono);font-size:11px;color:var(--muted)}
+.ws-state .lamp{width:7px;height:7px;border-radius:50%;background:var(--red)}
+.ws-state.on .lamp{background:var(--green)}
+
+/* ---------- system ---------- */
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:12px}
+.kv dt{color:var(--muted);white-space:nowrap}
+.kv dd{margin:0;font-family:var(--mono);font-size:11.5px;color:var(--ink);overflow-wrap:anywhere}
+.ep{font-family:var(--mono);font-size:11px;color:var(--muted);line-height:1.7}
+.ep b{color:var(--ink);font-weight:400}
+.ep .u{color:var(--cyan)}
+hr.sep{border:0;border-top:1px solid var(--line);margin:11px 0}
+.vlist{display:flex;flex-direction:column;gap:4px;max-height:150px;overflow:auto;margin-bottom:8px}
+.vlist button{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:5px 8px;border:1px solid var(--line);background:var(--panel-2);border-radius:2px;font-family:var(--mono);font-size:11.5px;text-align:left}
+.vlist button:hover{border-color:var(--amber);color:var(--amber)}
+.vlist .empty{font-family:var(--mono);font-size:11.5px;color:var(--dim)}
+.upload{display:flex;gap:6px;align-items:center}
+.upload input[type=file]{font-size:11px;color:var(--muted);max-width:100%;flex:1;min-width:0}
+.note{font-family:var(--mono);font-size:11px;color:var(--dim);margin-top:6px;min-height:14px}
+.toast{position:fixed;right:18px;bottom:18px;background:#0b1014;border:1px solid var(--amber);color:var(--ink);padding:8px 12px;border-radius:3px;font-family:var(--mono);font-size:12px;z-index:50;opacity:0;transform:translateY(6px);transition:.15s;pointer-events:none;max-width:420px}
+.toast.show{opacity:1;transform:none}
+footer.foot{display:flex;gap:10px;justify-content:space-between;color:var(--dim);font-family:var(--mono);font-size:11px;padding:2px;flex-wrap:wrap}
+
+@media (max-width:1040px){
+  .grid{grid-template-columns:1fr}
+  .term{max-height:46vh}
+}
+@media (prefers-reduced-motion:reduce){
+  *{animation:none!important;transition:none!important}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div class="brand">
+      <h1>camweb</h1>
+      <span class="sub">EYEPLUS_DEV · 192.168.1.125 · bench control</span>
+    </div>
+    <div class="chips">
+      <span class="chip" id="chip-online"><i class="lamp"></i><span>камера</span></span>
+      <span class="chip" id="chip-ctp"><i class="lamp"></i><span>CTP :8001 · root</span></span>
+      <span class="chip" id="chip-rtsp"><i class="lamp"></i><span>RTSP :554</span></span>
+      <span class="chip" id="chip-tel"><i class="lamp"></i><span>sh :2324</span></span>
+      <span class="chip" id="chip-wan"><i class="lamp"></i><span>WAN закрыт</span></span>
+    </div>
+    <span class="clock" id="clock">--:--:--</span>
+  </header>
+
+  <div class="grid">
+    <!-- left column -->
+    <div class="col">
+      <section class="panel viewer" id="viewer">
+        <div class="ph">
+          <span class="t">Живой поток</span>
+          <span class="meta"><span id="v-src">MJPEG · /snapshot → 8001</span></span>
+        </div>
+        <div class="stage booting" id="stage">
+          <img id="live" alt="camera stream">
+          <div class="corners"><i></i><i></i><i></i><i></i></div>
+          <div class="scan"></div>
+          <div class="hud">
+            <span class="tag" id="hud-state">LIVE</span>
+            <span class="tag c" id="hud-res">640×360</span>
+            <div class="right"><span class="tag c" id="hud-time">--:--:--</span></div>
+          </div>
+          <div class="off"><span>нет кадра с камеры</span><span id="off-reason">:8001 не отвечает</span></div>
+        </div>
+        <div class="strip">
+          <div class="seg" id="qseg" style="flex:0 0 auto;min-width:242px" title="качество потока">
+            <button data-q="sd">360p · эконом</button>
+            <button data-q="hd">720p · HD</button>
+            <button data-q="fhd">1080p · Full</button>
+          </div>
+          <span class="stat" id="vstat">поток: <b>—</b> кадр/с · <b>—</b> КБ · seq <b>—</b></span>
+          <button class="btn sm" id="btn-reload">Переподключить</button>
+          <button class="btn sm" id="btn-snap">Снимок</button>
+        </div>
+      </section>
+
+      <section class="panel term-panel">
+        <div class="ph">
+          <span class="t">Root-консоль</span>
+          <span class="meta">
+            <span class="ws-state" id="ws-state"><i class="lamp"></i><span>offline</span></span>
+            <button class="btn sm" id="btn-reconnect">Переподключить</button>
+            <button class="btn sm" id="btn-clear">Очистить</button>
+          </span>
+        </div>
+        <div class="qchips" id="qchips">
+          <button data-cmd="id">id</button>
+          <button data-cmd="uname -a">uname -a</button>
+          <button data-cmd="ps | grep -E 'p2pcam|telnetd'">ps</button>
+          <button data-cmd="free">free</button>
+          <button data-cmd="df -h /home /tmp">df</button>
+          <button data-cmd="uptime">uptime</button>
+          <button data-cmd="ls -la /tmp/VOICE">voice files</button>
+          <button data-cmd="netstat -tln">netstat</button>
+          <button data-cmd="ifconfig">ifconfig</button>
+          <button data-cmd="route -n">route -n</button>
+          <button data-cmd="mount">mount</button>
+          <button data-cmd="dmesg | tail -25">dmesg tail</button>
+          <button data-cmd="ls -la /home">ls /home</button>
+          <button data-cmd="ls -la /bak">ls /bak</button>
+          <button data-cmd="tail -20 /tmp/closelicamera_*.log">camera log</button>
+          <button data-cmd="date; cat /home/ver.txt">date; ver</button>
+        </div>
+        <div class="term" id="term" tabindex="0" aria-label="root terminal"></div>
+        <input id="kbd" autocomplete="off" autocapitalize="off" spellcheck="false" style="position:absolute;opacity:0;pointer-events:none;left:-1000px">
+      </section>
+    </div>
+
+    <!-- right column -->
+    <div class="col">
+      <section class="panel">
+        <div class="ph"><span class="t">PTZ</span><span class="meta"><span id="ptz-state">шаг за нажатие (~10% обзора)</span></span></div>
+        <div class="pb">
+          <div class="pad" id="pad">
+            <button class="btn" data-act="4" title="влево-вверх">↖</button>
+            <button class="btn" data-act="1" title="вверх">↑</button>
+            <button class="btn" data-act="7" title="вправо-вверх">↗</button>
+            <button class="btn" data-act="3" title="влево">←</button>
+            <button class="btn stop" data-act="0" id="ptz-stop" title="стоп">СТОП</button>
+            <button class="btn" data-act="6" title="вправо">→</button>
+            <button class="btn" data-act="5" title="влево-вниз">↙</button>
+            <button class="btn" data-act="2" title="вниз">↓</button>
+            <button class="btn" data-act="8" title="вправо-вниз">↘</button>
+          </div>
+          <div class="row" style="margin-top:8px">
+            <button class="btn" id="btn-zoomin">Zoom +</button>
+            <button class="btn" id="btn-zoomout">Zoom −</button>
+          </div>
+          <div class="row">
+            <button class="btn" id="btn-scan">Автоскан</button>
+            <button class="btn" id="btn-home">Стоп / центр</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel" id="siren-panel">
+        <div class="ph"><span class="t">Сирена и динамик</span><span class="meta"><span class="ws-state" id="siren-state"><i class="lamp"></i><span>—</span></span></span></div>
+        <div class="pb">
+          <div class="row">
+            <button class="btn danger" id="btn-siren-off" style="flex:1.7;padding:10px 8px;font-weight:600">ВЫКЛЮЧИТЬ СИРЕНУ</button>
+            <button class="btn" id="btn-siren-on" style="flex:1">Звук вкл</button>
+          </div>
+          <div class="note" id="siren-note">аппаратный mute динамика (amixer Gain(Out) = 0)</div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="ph"><span class="t">Свет и оптика</span><span class="meta"><span id="light-state">/8001 CGI</span></span></div>
+        <div class="pb">
+          <div class="grp">
+            <div class="lbl"><span>Прожектор</span><span class="v">whitelight</span></div>
+            <div class="seg" data-key="whitelight">
+              <button data-path="/whitelight?mode=on">ВКЛ</button>
+              <button data-path="/whitelight?mode=off">ВЫКЛ</button>
+              <button data-path="/whitelight?mode=auto">АВТО</button>
+            </div>
+          </div>
+          <div class="grp">
+            <div class="lbl"><span>ИК-подсветка</span><span class="v">irctrl</span></div>
+            <div class="seg" data-key="irctrl">
+              <button data-path="/irctrl?mode=on">ВКЛ</button>
+              <button data-path="/irctrl?mode=off">ВЫКЛ</button>
+            </div>
+          </div>
+          <div class="grp">
+            <div class="lbl"><span>IR-cut фильтр</span><span class="v">ircut</span></div>
+            <div class="seg" data-key="ircut">
+              <button data-path="/ircut?mode=day">ДЕНЬ</button>
+              <button data-path="/ircut?mode=night">НОЧЬ</button>
+              <button data-path="/ircut?mode=auto">АВТО</button>
+            </div>
+          </div>
+          <div class="grp">
+            <div class="lbl"><span>Красная подсветка</span><span class="v">redinfra</span></div>
+            <div class="seg" data-key="redinfra">
+              <button data-path="/redinfra?mode=on">ВКЛ</button>
+              <button data-path="/redinfra?mode=off">ВЫКЛ</button>
+            </div>
+          </div>
+          <div class="grp">
+            <div class="lbl"><span>Синий LED</span><span class="v">buleled</span></div>
+            <div class="seg" data-key="buleled">
+              <button data-path="/buleled?mode=on">ВКЛ</button>
+              <button data-path="/buleled?mode=off">ВЫКЛ</button>
+            </div>
+          </div>
+          <div class="row" style="margin-top:10px">
+            <button class="btn sm" data-path="/reloadcfg">reloadcfg</button>
+            <button class="btn sm" data-path="/testdualsensor">testdualsensor</button>
+            <button class="btn sm" data-path="/ircut_only?mode=on">ircut_only</button>
+          </div>
+          <div class="row" style="margin-top:6px">
+            <button class="btn sm" data-path="/ptzposition">ptzposition</button>
+            <button class="btn sm" data-path="/battery_info">battery_info</button>
+            <button class="btn sm" data-path="/adc">adc</button>
+            <button class="btn sm" data-path="/humiture">humiture</button>
+            <button class="btn sm" data-path="/iwlist">iwlist</button>
+          </div>
+          <div class="row" style="margin-top:6px">
+            <button class="btn sm" data-path="/get_sdc_status">sdc_status</button>
+            <button class="btn sm" data-path="/veattr">veattr</button>
+            <button class="btn sm" data-path="/wifitype">wifitype</button>
+            <button class="btn sm" data-path="/4gstatus">4gstatus</button>
+            <button class="btn sm" data-path="/view">view</button>
+          </div>
+          <form class="rawcgi" id="rawcgi">
+            <input id="rawcgi-path" placeholder="/путь?параметр=значение" value="/whitelight?mode=">
+            <button class="btn sm" type="submit">GET</button>
+          </form>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="ph"><span class="t">Устройство</span><span class="meta"><span id="ident-state">cfgsvr</span></span></div>
+        <div class="pb">
+          <dl class="kv">
+            <dt>MAC</dt><dd id="d-mac">—</dd>
+            <dt>Серийный</dt><dd id="d-svrno">—</dd>
+            <dt>Модель</dt><dd id="d-model">—</dd>
+            <dt>Прошивка</dt><dd id="d-ver">—</dd>
+            <dt>Firmware ID</dt><dd id="d-typeid">—</dd>
+          </dl>
+          <hr class="sep">
+          <div class="ep">
+            RTSP main <span class="u">rtsp://192.168.1.125:554/0/av0</span><br>
+            RTSP sub&nbsp; <span class="u">rtsp://192.168.1.125:554/0/av1</span><br>
+            ONVIF&nbsp;&nbsp;&nbsp;&nbsp; <span class="u">http://192.168.1.125/onvif/device_service</span><br>
+            CTP&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <b>CMD exec CTP/1.0</b> → uid=0
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="ph"><span class="t">Звук</span><span class="meta"><span id="voice-state">/tmp/VOICE</span></span></div>
+        <div class="pb">
+          <div class="vlist" id="vlist"><span class="empty">загрузка…</span></div>
+          <div class="row">
+            <button class="btn sm" id="btn-vrefresh">Обновить список</button>
+          </div>
+          <div class="upload" style="margin-top:8px">
+            <input type="file" id="vfile" accept=".mp3,.wav,.m4a,.ogg,.flac,.aac,audio/*">
+            <button class="btn sm amber" id="btn-vupload">Загрузить</button>
+          </div>
+          <div class="note" id="vnote">MP3 / WAV / M4A → A-law 8 кГц → /tmp/VOICE</div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <footer class="foot">
+    <span>camweb local · stdlib python · CTP/1.0 → popen(root) · :8001 CGI · :2324 telnetd(-l /bin/sh)</span>
+    <span>флеш не трогается · всё живёт в RAM камеры</span>
+  </footer>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const CAM = "192.168.1.125";
+let toastTimer = null;
+function toast(msg, ms=1800){
+  const el = $("#toast"); el.textContent = msg; el.classList.add("show");
+  clearTimeout(toastTimer); toastTimer = setTimeout(()=>el.classList.remove("show"), ms);
+}
+async function api(path, opt){
+  const r = await fetch(path, opt);
+  const t = await r.text();
+  let j = null; try { j = JSON.parse(t); } catch(e){ j = {ok:r.ok, raw:t}; }
+  if(!r.ok) throw new Error(j.error || ("HTTP "+r.status));
+  return j;
+}
+const post = (path, body) => api(path, {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body||{})});
+
+/* clock */
+setInterval(()=>{ $("#clock").textContent = new Date().toLocaleTimeString("ru-RU", {hour12:false}); }, 1000);
+$("#clock").textContent = new Date().toLocaleTimeString("ru-RU", {hour12:false});
+
+/* ---------- status ---------- */
+let online = false;
+async function refreshStatus(){
+  try{
+    const st = await api("/api/status");
+    online = !!st.online;
+    const set = (id, ok, txt) => {
+      const el = $(id); el.classList.toggle("on", !!ok); el.classList.toggle("bad", !ok);
+      if(txt) el.querySelector("span:last-child").textContent = txt;
+    };
+    set("#chip-online", st.online, st.online ? "камера online" : "камера offline");
+    set("#chip-ctp", st.online, "CTP :8001 · root");
+    set("#chip-rtsp", st.ports && st.ports["554"]);
+    set("#chip-tel", st.ports && st.ports["2324"]);
+    const wan = $("#chip-wan"); wan.classList.add("on"); // enforced by Keenetic; no outbound seen in netstat
+    $("#stage").classList.toggle("offline", !st.online);
+    const i = st.identity || {};
+    $("#d-mac").textContent = i.svrname || "—";
+    $("#d-svrno").textContent = i.svrno || "—";
+    $("#d-model").textContent = (i.model || "—").replace(/[^\x20-\x7E\u0400-\u04FF]/g,"?");
+    $("#d-ver").textContent = i.versoft || "—";
+    $("#d-typeid").textContent = i.typeid || "—";
+    $("#ident-state").textContent = st.online ? "cfgsvr ok" : "нет связи";
+    if(!st.online){ $("#off-reason").textContent = ":8001 не отвечает"; }
+  }catch(e){ /* keep previous */ }
+}
+setInterval(refreshStatus, 4000);
+refreshStatus();
+
+/* ---------- stream / metrics ---------- */
+const live = $("#live");
+function connectStream(){
+  const stage = $("#stage");
+  stage.classList.remove("offline");
+  stage.classList.remove("booting"); void stage.offsetWidth; stage.classList.add("booting");
+  live.src = "/api/stream?t=" + Date.now();
+}
+live.addEventListener("load", ()=>{ $("#stage").classList.remove("offline"); });
+live.addEventListener("error", ()=>{ $("#stage").classList.add("offline"); });
+connectStream();
+$("#btn-reload").onclick = ()=>{ connectStream(); toast("поток переподключён"); };
+$("#btn-snap").onclick = ()=>{ window.open("/api/snapshot?t="+Date.now(), "_blank"); };
+
+/* ---------- quality switch ---------- */
+let qmode = "sd", qlabel = "640×360";
+function markQ(){ $$("#qseg button").forEach(b=>b.classList.toggle("on", b.dataset.q === qmode)); }
+async function refreshQuality(){
+  try{
+    const q = await api("/api/quality");
+    qmode = q.mode;
+    const m = (q.modes || []).find(x=>x.id === q.mode);
+    qlabel = m ? m.label : qlabel;
+    markQ();
+    $("#v-src").textContent = `MJPEG · ${qlabel} · ${q.mode === "sd" ? "/snapshot 8001" : "RTSP av0 → ffmpeg"}`;
+  }catch(e){}
+}
+$$("#qseg button").forEach(b=>b.addEventListener("click", async ()=>{
+  const mode = b.dataset.q;
+  try{
+    const r = await post("/api/quality", {mode});
+    qmode = r.mode; qlabel = r.label; markQ();
+    $("#v-src").textContent = `MJPEG · ${r.label} · ${r.mode === "sd" ? "/snapshot 8001" : "RTSP av0 → ffmpeg"}`;
+    connectStream();
+    toast("качество потока: " + r.label + (r.mode === "sd" ? "" : " (ffmpeg, первый кадр ~2 с)"));
+  }catch(e){ toast("качество: " + e.message); }
+}));
+refreshQuality();
+
+/* ---------- siren / speaker mute ---------- */
+let sirenMuted = false;
+async function refreshAudio(){
+  try{
+    const a = await api("/api/audio");
+    sirenMuted = !!a.muted;
+    const el = $("#siren-state");
+    el.classList.toggle("on", !sirenMuted);
+    el.classList.toggle("bad", sirenMuted);
+    el.querySelector("span:last-child").textContent = sirenMuted ? "звук ВЫКЛ" : "звук вкл";
+    $("#btn-siren-off").classList.toggle("on", sirenMuted);
+    $("#btn-siren-on").classList.toggle("amber", !sirenMuted);
+    $("#siren-note").textContent = sirenMuted ? "динамик заглушён (Gain(Out) = 0)" : ("динамик активен (Gain(Out) = " + (a.level == null ? "?" : a.level) + ")");
+  }catch(e){}
+}
+$("#btn-siren-off").onclick = async ()=>{
+  try{
+    const r = await post("/api/audio", {action:"stop"});
+    sirenMuted = true; await refreshAudio();
+    toast("СИРЕНА ВЫКЛЮЧЕНА / песня остановлена" + (r.stop_error ? (" (" + r.stop_error + ")") : ""));
+  }catch(e){ toast("сирена: " + e.message); }
+};
+$("#btn-siren-on").onclick = async ()=>{
+  try{ await post("/api/audio", {action:"unmute"}); sirenMuted = false; await refreshAudio(); toast("звук включён"); }
+  catch(e){ toast("звук: " + e.message); }
+};
+setInterval(refreshAudio, 8000);
+refreshAudio();
+
+async function refreshMetrics(){
+  try{
+    const m = await api("/api/metrics");
+    const kb = m.bytes ? (m.bytes/1024).toFixed(1) : "—";
+    $("#vstat").innerHTML = `поток: <b>${m.fps ? m.fps.toFixed(1) : "—"}</b> кадр/с · <b>${kb}</b> КБ · seq <b>${m.seq}</b>`;
+    if(m.age !== null && m.age < 6 && m.seq > 0){
+      $("#stage").classList.remove("offline");
+      $("#hud-state").textContent = "LIVE";
+    }else if(m.seq > 0){
+      $("#hud-state").textContent = "STALE";
+      $("#stage").classList.add("offline");
+      $("#off-reason").textContent = m.err ? ("поток: " + m.err) : "кадр не обновляется";
+    }
+  }catch(e){}
+}
+setInterval(refreshMetrics, 1500);
+setInterval(()=>{ $("#hud-time").textContent = new Date().toLocaleTimeString("ru-RU", {hour12:false}); }, 1000);
+$("#hud-time").textContent = new Date().toLocaleTimeString("ru-RU", {hour12:false});
+
+/* ---------- PTZ ---------- */
+async function ptz(act){
+  try{
+    const r = await post("/api/ptz", {act});
+    $("#ptz-state").textContent = act === 0 ? "стоп" : String(r.res || ("act=" + act)).slice(0,40);
+  }catch(e){ toast("PTZ: " + e.message); }
+}
+$$("#pad .btn").forEach(b=>{
+  const act = parseInt(b.dataset.act, 10);
+  b.addEventListener("click", ()=>ptz(act));
+});
+$("#btn-zoomin").onclick = ()=>ptz(9);
+$("#btn-zoomout").onclick = ()=>ptz(10);
+$("#btn-scan").onclick = ()=>{ ptz(11); toast("автоскан включён (стоп — отмена)"); };
+$("#btn-home").onclick = ()=>{ ptz(0); $("#ptz-state").textContent = "стоп"; };
+
+/* ---------- света / CGI ---------- */
+function markSeg(path){
+  const el = $$(".seg button").find(b=>b.dataset.path === path);
+  if(!el) return;
+  const seg = el.closest(".seg");
+  seg.querySelectorAll("button").forEach(x=>x.classList.remove("on"));
+  el.classList.add("on");
+  $("#light-state").textContent = path;
+}
+async function cgi(path){
+  try{
+    const r = await post("/api/cgi", {path});
+    markSeg(path);
+    return r;
+  }catch(e){ toast("CGI: " + e.message); throw e; }
+}
+$$(".seg button, [data-path]").forEach(b=>{
+  b.addEventListener("click", async ()=>{
+    if(b.closest(".seg")) b.closest(".seg").querySelectorAll("button").forEach(x=>x.classList.remove("on"));
+    try{
+      const r = await cgi(b.dataset.path);
+      markSeg(b.dataset.path);
+      $("#light-state").textContent = b.dataset.path;
+      toast(b.dataset.path + " → " + (r.body || r.status));
+      if(b.dataset.path === "/reloadcfg") setTimeout(refreshStatus, 1200);
+    }catch(e){}
+  });
+});
+$("#rawcgi").addEventListener("submit", async ev=>{
+  ev.preventDefault();
+  const path = $("#rawcgi-path").value.trim();
+  if(!path) return;
+  try{
+    const r = await cgi(path);
+    toast(path + " → " + r.status + " " + (r.body || "").slice(0,30));
+  }catch(e){}
+});
+
+/* ---------- voice ---------- */
+async function loadVoice(){
+  const box = $("#vlist");
+  try{
+    const r = await api("/api/voice/list");
+    const files = r.files || [];
+    if(!files.length){ box.innerHTML = '<span class="empty">файлов нет</span>'; return; }
+    box.innerHTML = "";
+    files.forEach(f=>{
+      const b = document.createElement("button");
+      b.innerHTML = `<span>${f}</span><span style="color:var(--dim)">▶</span>`;
+      b.onclick = async ()=>{
+        try{
+          const r = await post("/api/voice/play", {file:f});
+          if(r.unmuted){ sirenMuted = false; refreshAudio(); }
+          toast("проигрывание: " + f + (r.unmuted ? " (звук включён)" : ""));
+        }
+        catch(e){ toast("play: " + e.message); }
+      };
+      box.appendChild(b);
+    });
+  }catch(e){ box.innerHTML = '<span class="empty">камера не отвечает</span>'; }
+}
+$("#btn-vrefresh").onclick = loadVoice;
+$("#btn-vupload").onclick = async ()=>{
+  const file = $("#vfile").files[0];
+  if(!file){ toast("выберите MP3 или WAV"); return; }
+  $("#vnote").textContent = "конвертация в A-law 8 кГц и загрузка " + file.name + "…";
+  try{
+    const b64 = await new Promise((res, rej)=>{
+      const fr = new FileReader();
+      fr.onload = ()=>res(String(fr.result).split(",")[1]);
+      fr.onerror = rej; fr.readAsDataURL(file);
+    });
+    const r = await post("/api/voice/upload", {name:file.name, data:b64});
+    $("#vnote").textContent = r.out || "готово";
+    toast("загружено: " + file.name);
+    loadVoice();
+  }catch(e){ $("#vnote").textContent = "ошибка: " + e.message; toast("upload: " + e.message); }
+};
+loadVoice();
+
+/* ---------- root terminal (WebSocket -> telnetd /bin/sh) ---------- */
+const term = $("#term"), kbd = $("#kbd");
+const T = {
+  lines: [[]],
+  row: 0, col: 0,
+  maxRows: 1200,
+  esc: "",
+};
+function tEnsure(){
+  if(T.row >= T.lines.length) T.lines.push([]);
+}
+function tPut(ch){
+  tEnsure();
+  const line = T.lines[T.row];
+  while(line.length < T.col) line.push(" ");
+  line[T.col] = ch;
+  T.col++;
+}
+function tRender(){
+  const start = Math.max(0, T.lines.length - 400);
+  let out = [];
+  for(let r=start; r<T.lines.length; r++){
+    let s = T.lines[r].join("");
+    if(r === T.row) s = s.slice(0, T.col);
+    out.push(s);
+  }
+  let html = escapeHtml(out.join("\n"));
+  if(T.row >= start){
+    // insert cursor at current position by rebuilding the tail
+    const before = T.lines.slice(start, T.row).map(l=>l.join("")).join("\n");
+    const curLine = T.lines[T.row].slice(0, T.col).join("");
+    html = escapeHtml((before ? before + "\n" : "") + curLine) + '<span class="cur"></span>';
+  }
+  term.innerHTML = html;
+  term.scrollTop = term.scrollHeight;
+}
+function escapeHtml(s){ return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+function tFeed(data){
+  for(let i=0;i<data.length;i++){
+    const ch = data[i];
+    if(T.esc){
+      T.esc += ch;
+      if(T.esc.length === 2){
+        // ESC [ or ESC ( etc.
+        if(ch === "[") continue;
+        else { T.esc = ""; continue; }
+      }
+      // CSI sequence ends with 0x40-0x7E
+      const c = ch.charCodeAt(0);
+      if(c >= 0x40 && c <= 0x7E){
+        handleCsi(T.esc);
+        T.esc = "";
+      } else if(T.esc.length > 12){ T.esc = ""; }
+      continue;
+    }
+    if(ch === "\x1b"){ T.esc = "\x1b"; continue; }
+    if(ch === "\r"){ T.col = 0; continue; }
+    if(ch === "\n"){ T.row++; if(T.lines.length < T.row+1) T.lines.push([]); T.col = 0; continue; }
+    if(ch === "\b"){ if(T.col>0) T.col--; continue; }
+    if(ch === "\x07"){ continue; }
+    if(ch < " " && ch !== "\t"){ continue; }
+    tPut(ch);
+  }
+  if(T.lines.length > T.maxRows){
+    T.lines.splice(0, T.lines.length - T.maxRows);
+    T.row = Math.max(0, T.row - (T.lines.length - T.maxRows));
+  }
+  tRender();
+}
+function handleCsi(seq){
+  const m = seq.match(/^\x1b\[([0-9;]*)([A-Za-z])$/);
+  if(!m) return;
+  const n = parseInt(m[1] || "1", 10) || 1;
+  const cmd = m[2];
+  if(cmd === "K"){
+    if(T.row < T.lines.length) T.lines[T.row].length = T.col;
+  } else if(cmd === "J"){
+    T.lines = T.lines.slice(0, T.row+1);
+    if(T.row < T.lines.length) T.lines[T.row].length = T.col;
+  } else if(cmd === "D"){ T.col = Math.max(0, T.col - n); }
+  else if(cmd === "C"){ T.col += n; }
+  else if(cmd === "A"){ T.row = Math.max(0, T.row - n); T.col = Math.min(T.col, (T.lines[T.row]||[]).length); }
+  else if(cmd === "B"){ T.row = Math.min(T.lines.length-1, T.row + n); }
+  else if(cmd === "G"){ T.col = Math.max(0, n-1); }
+  else if(cmd === "P"){ if(T.row < T.lines.length) T.lines[T.row].splice(T.col, n); }
+  else if(cmd === "@"){ if(T.row < T.lines.length){ for(let i=0;i<n;i++) T.lines[T.row].splice(T.col,0," "); } }
+}
+
+let ws = null, wsOpen = false, wsRetry = 0, wantWs = true;
+function setWsState(ok, txt){
+  wsOpen = ok;
+  const el = $("#ws-state");
+  el.classList.toggle("on", ok);
+  el.querySelector("span:last-child").textContent = txt || (ok ? "root@192.168.1.125" : "offline");
+}
+function wsConnect(){
+  if(ws && (ws.readyState === 0 || ws.readyState === 1)) return;
+  wantWs = true;
+  const proto = location.protocol === "https:" ? "wss://" : "ws://";
+  try { ws = new WebSocket(proto + location.host + "/api/ws"); } catch(e){ setWsState(false, "offline"); return; }
+  ws.binaryType = "arraybuffer";
+  ws.onopen = ()=>{ setWsState(true); };
+  ws.onmessage = ev => {
+    if(typeof ev.data === "string") tFeed(ev.data);
+    else tFeed(new TextDecoder("utf-8", {fatal:false}).decode(new Uint8Array(ev.data)));
+  };
+  ws.onclose = ()=>{
+    setWsState(false, "offline");
+    if(wantWs && wsRetry++ < 2) setTimeout(wsConnect, 1800);
+  };
+  ws.onerror = ()=>{};
+}
+function wsSend(s){
+  if(ws && ws.readyState === 1){ ws.send(s); return true; }
+  return false;
+}
+$("#btn-reconnect").onclick = ()=>{ wsRetry = 0; wantWs = true; if(ws) try{ws.close();}catch(e){} ws = null; tFeed("\r\n[camweb] переподключение…\r\n"); wsConnect(); };
+$("#btn-clear").onclick = ()=>{ T.lines=[[]]; T.row=0; T.col=0; tRender(); kbd.focus(); };
+term.addEventListener("click", ()=> kbd.focus());
+kbd.addEventListener("blur", ()=>{});
+
+kbd.addEventListener("keydown", ev=>{
+  if(ev.key === "Process" || ev.isComposing) return;
+  let send = null;
+  if(ev.ctrlKey && !ev.altKey && !ev.metaKey){
+    const k = ev.key.toLowerCase();
+    if(k === "c") send = "\x03";
+    else if(k === "d") send = "\x04";
+    else if(k === "l") send = "\x0c";
+    else if(k === "z") send = "\x1a";
+    else if(k === "a") send = "\x01";
+    else if(k === "e") send = "\x05";
+    else if(k === "u") send = "\x15";
+    else if(k === "k") send = "\x0b";
+    else if(k === "w") send = "\x17";
+    if(send !== null){ ev.preventDefault(); wsSend(send); return; }
+  }
+  if(ev.key === "Enter"){ ev.preventDefault(); send = "\r"; }
+  else if(ev.key === "Backspace"){ ev.preventDefault(); send = "\x7f"; }
+  else if(ev.key === "Tab"){ ev.preventDefault(); send = "\t"; }
+  else if(ev.key === "Escape"){ ev.preventDefault(); send = "\x1b"; }
+  else if(ev.key === "ArrowUp"){ ev.preventDefault(); send = "\x1b[A"; }
+  else if(ev.key === "ArrowDown"){ ev.preventDefault(); send = "\x1b[B"; }
+  else if(ev.key === "ArrowRight"){ ev.preventDefault(); send = "\x1b[C"; }
+  else if(ev.key === "ArrowLeft"){ ev.preventDefault(); send = "\x1b[D"; }
+  else if(ev.key === "Home"){ ev.preventDefault(); send = "\x1b[H"; }
+  else if(ev.key === "End"){ ev.preventDefault(); send = "\x1b[F"; }
+  else if(ev.key === "Delete"){ ev.preventDefault(); send = "\x1b[3~"; }
+  else if(ev.key.length === 1 && !ev.altKey){ ev.preventDefault(); send = ev.key; }
+  if(send !== null){
+    ev.preventDefault();
+    if(!wsSend(send)){ /* fallback hint only */ }
+  }
+});
+kbd.addEventListener("input", ()=>{
+  if(kbd.value){ wsSend(kbd.value); kbd.value = ""; }
+});
+term.addEventListener("paste", ev=>{
+  const txt = (ev.clipboardData || window.clipboardData).getData("text");
+  if(txt){ ev.preventDefault(); wsSend(txt.replace(/\r?\n/g, "\r")); }
+});
+// Quick command chips: send into the live shell; fall back to /api/exec if ws is down
+$$("#qchips button").forEach(b=>{
+  b.addEventListener("click", async ()=>{
+    const cmd = b.dataset.cmd;
+    if(wsOpen){
+      kbd.focus();
+      wsSend(cmd + "\r");
+    } else {
+      tFeed("\r\n[camweb] exec: " + cmd + "\r\n");
+      try{
+        const r = await post("/api/exec", {cmd});
+        tFeed((r.out || "") + "\r\n");
+      }catch(e){ tFeed("ошибка: " + e.message + "\r\n"); }
+    }
+  });
+});
+
+tFeed("camweb root console — 192.168.1.125:2324 (telnetd -l /bin/sh)\r\n");
+tRender();
+wsConnect();
+setTimeout(()=>{ if(!wsOpen && wantWs){ wsConnect(); } }, 2500);
+</script>
+</body>
+</html>

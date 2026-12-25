@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>camd — EYEPLUS_DEV (на камере)</title>
+<style>
+:root{--bg:#0f1317;--panel:#161c23;--panel2:#1b232c;--line:#2a3541;--line2:#364452;--ink:#e8eef4;--muted:#8494a3;--dim:#5b6a78;--amber:#ffb224;--amberink:#1c1300;--cyan:#6fd3e6;--red:#ff6b6b;--green:#9fe870;--mono:"Cascadia Mono",Consolas,monospace;--ui:"Bahnschrift","Segoe UI",system-ui,sans-serif}
+*{box-sizing:border-box}html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--ui);font-size:14px;line-height:1.35;background-image:linear-gradient(rgba(255,255,255,.018) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.018) 1px,transparent 1px);background-size:28px 28px}
+button,input{font:inherit;color:inherit}button{cursor:pointer}
+.wrap{max-width:1400px;margin:0 auto;padding:16px 18px 26px;display:flex;flex-direction:column;gap:14px}
+header{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding-bottom:11px;border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:baseline;gap:10px}.brand h1{font-size:21px;font-weight:600;margin:0}.brand .sub{font-family:var(--mono);font-size:11.5px;color:var(--muted)}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:3px 8px;border:1px solid var(--line);border-radius:3px;background:var(--panel);font-family:var(--mono);font-size:11.5px;color:var(--muted)}
+.chip i{width:7px;height:7px;border-radius:50%;background:var(--green)}.chip.bad i{background:var(--red)}.chip.c i{background:var(--cyan)}
+.clock{font-family:var(--mono);font-size:12px;color:var(--muted);padding-left:11px;border-left:1px solid var(--line)}
+.grid{display:grid;grid-template-columns:minmax(0,2.05fr) minmax(310px,1fr);gap:14px;align-items:start}
+.col{display:flex;flex-direction:column;gap:14px;min-width:0}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:3px;display:flex;flex-direction:column;min-width:0}
+.ph{display:flex;align-items:center;gap:10px;padding:8px 12px;border-bottom:1px solid var(--line);min-height:36px}
+.ph .t{font-size:13px;font-weight:600}.ph .meta{font-family:var(--mono);font-size:11px;color:var(--muted);margin-left:auto}
+.pb{padding:11px 12px}
+.stage{position:relative;background:#070a0c;aspect-ratio:16/9;overflow:hidden}
+.stage img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.stage .off{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:#0b1014;color:var(--muted);font-family:var(--mono);font-size:12px}
+.stage.offline .off{display:flex}
+.corners i{position:absolute;width:14px;height:14px;border:2px solid var(--amber);opacity:.85;z-index:2}
+.corners i:nth-child(1){left:9px;top:9px;border-right:0;border-bottom:0}.corners i:nth-child(2){right:9px;top:9px;border-left:0;border-bottom:0}
+.corners i:nth-child(3){left:9px;bottom:9px;border-right:0;border-top:0}.corners i:nth-child(4){right:9px;bottom:9px;border-left:0;border-top:0}
+.hud{position:absolute;left:28px;bottom:11px;right:28px;display:flex;gap:8px;z-index:2;pointer-events:none}
+.tag{background:rgba(9,12,15,.72);border:1px solid rgba(255,178,36,.35);color:var(--amber);font-family:var(--mono);font-size:11px;padding:2px 6px;border-radius:2px}
+.tag.c{color:var(--cyan);border-color:rgba(111,211,230,.3)}
+.strip{display:flex;gap:7px;align-items:center;padding:8px 12px;border-top:1px solid var(--line);flex-wrap:wrap}
+.strip .st{font-family:var(--mono);font-size:11px;color:var(--muted);margin-right:auto}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:6px 11px;border:1px solid var(--line2);background:var(--panel2);border-radius:3px;font-size:13px;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.btn:active,.btn.down{transform:translateY(1px);background:#232d38}
+.btn.sm{padding:4px 8px;font-size:12px}.btn.amber{border-color:var(--amber);color:var(--amber)}
+.btn.on{background:var(--amber);border-color:var(--amber);color:var(--amberink);font-weight:600}
+.btn.danger{border-color:rgba(255,107,107,.55);color:var(--red)}.btn.danger.on{background:var(--red);color:#1a0000}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;max-width:250px;margin:0 auto}
+.pad .btn{height:44px;padding:0;font-family:var(--mono);font-size:17px;touch-action:none}
+.pad .stop{color:var(--red);border-color:rgba(255,107,107,.5);font-size:13px}
+.row{display:flex;gap:6px}.row+.row{margin-top:6px}.row>.btn{flex:1}
+.seg{display:flex;border:1px solid var(--line2);border-radius:3px;overflow:hidden;flex:1}
+.seg button{flex:1;border:0;background:var(--panel2);padding:6px 4px;font-size:12px;color:var(--muted);border-right:1px solid var(--line2)}
+.seg button:last-child{border-right:0}.seg button:hover{color:var(--ink)}.seg button.on{background:rgba(255,178,36,.16);color:var(--amber);font-weight:600;box-shadow:inset 0 -2px 0 var(--amber)}
+.grp{margin-top:10px}.grp:first-child{margin-top:0}.grp .lbl{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:4px}.grp .lbl .v{font-family:var(--mono);color:var(--dim);font-size:11px}
+.raw{display:flex;gap:6px;margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)}
+.raw input{flex:1;min-width:0;background:#0d1217;border:1px solid var(--line);border-radius:3px;padding:6px 8px;font-family:var(--mono);font-size:12px}
+.raw input:focus{outline:none;border-color:var(--amber)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:12px}.kv dt{color:var(--muted);white-space:nowrap}.kv dd{margin:0;font-family:var(--mono);font-size:11.5px;overflow-wrap:anywhere}
+.term{background:#0a0f12;color:#cfe3d6;font-family:var(--mono);font-size:12.5px;line-height:1.42;white-space:pre-wrap;word-break:break-word;padding:9px 11px;min-height:170px;max-height:42vh;overflow:auto;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.cmdline{display:flex;gap:6px;padding:8px 11px}.cmdline input{flex:1;min-width:0;background:#0d1217;border:1px solid var(--line);border-radius:3px;padding:7px 9px;font-family:var(--mono);font-size:12.5px}
+.cmdline input:focus{outline:none;border-color:var(--amber)}
+.qchips{display:flex;gap:5px;flex-wrap:wrap;padding:7px 11px;border-bottom:1px solid var(--line);background:#131920}
+.qchips button{font-family:var(--mono);font-size:11px;padding:3px 7px;border:1px solid var(--line);background:var(--panel);color:var(--muted);border-radius:2px}
+.qchips button:hover{color:var(--amber);border-color:var(--amber)}
+.vlist{display:flex;flex-direction:column;gap:4px;max-height:150px;overflow:auto;margin-bottom:8px}
+.vlist button{display:flex;justify-content:space-between;gap:8px;padding:5px 8px;border:1px solid var(--line);background:var(--panel2);border-radius:2px;font-family:var(--mono);font-size:11.5px;text-align:left}
+.vlist button:hover{border-color:var(--amber);color:var(--amber)}.empty{font-family:var(--mono);font-size:11.5px;color:var(--dim)}
+.up{display:flex;gap:6px;align-items:center}.up input[type=file]{font-size:11px;color:var(--muted);flex:1;min-width:0}
+.note{font-family:var(--mono);font-size:11px;color:var(--dim);margin-top:5px;min-height:14px}
+.toast{position:fixed;right:16px;bottom:16px;background:#0b1014;border:1px solid var(--amber);color:var(--ink);padding:8px 12px;border-radius:3px;font-family:var(--mono);font-size:12px;z-index:50;opacity:0;transform:translateY(6px);transition:.15s;pointer-events:none;max-width:420px}
+.toast.show{opacity:1;transform:none}
+footer{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:var(--dim);font-family:var(--mono);font-size:11px;padding:2px}
+@media (max-width:1040px){.grid{grid-template-columns:1fr}.term{max-height:40vh}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="brand"><h1>camd</h1><span class="sub">EYEPLUS_DEV · 192.168.1.125 · панель работает с самой камеры, ПК не нужен</span></div>
+  <div class="chips">
+    <span class="chip"><i></i><span>камера</span></span>
+    <span class="chip c"><i></i><span>поток 360p</span></span>
+    <span class="chip"><i></i><span>PTZ / свет</span></span>
+    <span class="chip"><i></i><span>root exec</span></span>
+  </div>
+  <span class="clock" id="clock">--:--:--</span>
+</header>
+
+<div class="grid">
+  <div class="col">
+    <section class="panel">
+      <div class="ph"><span class="t">Живой поток</span><span class="meta" id="vmeta">MJPEG · /snapshot 8001 · 640×360</span></div>
+      <div class="stage" id="stage">
+        <img id="live" alt="camera stream">
+        <div class="corners"><i></i><i></i><i></i><i></i></div>
+        <div class="hud"><span class="tag" id="hud-state">LIVE</span><span class="tag c">640×360</span></div>
+        <div class="off"><span>нет кадра с камеры</span></div>
+      </div>
+      <div class="strip">
+        <span class="st" id="vstat">ПК не нужен · RTSP main: <b>rtsp://192.168.1.125:554/0/av0</b> (VLC/плеер)</span>
+        <button class="btn sm" id="btn-reload">Переподключить</button>
+        <button class="btn sm" id="btn-snap">Снимок</button>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="ph"><span class="t">Root-консоль (exec)</span><span class="meta"><span id="exec-state">uid=0</span></span></div>
+      <div class="qchips" id="qchips">
+        <button data-cmd="id">id</button>
+        <button data-cmd="uname -a">uname -a</button>
+        <button data-cmd="ps | grep -E 'p2pcam|telnetd' | grep -v grep">ps</button>
+        <button data-cmd="free">free</button>
+        <button data-cmd="df /home /tmp /bak">df</button>
+        <button data-cmd="uptime">uptime</button>
+        <button data-cmd="ifconfig">ifconfig</button>
+        <button data-cmd="netstat -tln">netstat</button>
+        <button data-cmd="ls -la /tmp/VOICE">voice files</button>
+        <button data-cmd="dmesg | tail -15">dmesg tail</button>
+      </div>
+      <div class="term" id="term">camd exec — каждая команда запускается от uid=0 через /bin/sh -c.
+</div>
+      <form class="cmdline" id="execform"><input id="execin" placeholder="команда…" autocomplete="off" spellcheck="false"><button class="btn sm amber" type="submit">Выполнить</button></form>
+    </section>
+  </div>
+
+  <div class="col">
+    <section class="panel">
+      <div class="ph"><span class="t">PTZ</span><span class="meta"><span id="ptz-state">шаг за нажатие (~10% обзора)</span></span></div>
+      <div class="pb">
+        <div class="pad" id="pad">
+          <button class="btn" data-act="4">↖</button><button class="btn" data-act="1">↑</button><button class="btn" data-act="7">↗</button>
+          <button class="btn" data-act="3">←</button><button class="btn stop" data-act="0">СТОП</button><button class="btn" data-act="6">→</button>
+          <button class="btn" data-act="5">↙</button><button class="btn" data-act="2">↓</button><button class="btn" data-act="8">↘</button>
+        </div>
+        <div class="row" style="margin-top:8px"><button class="btn" id="btn-zi">Zoom +</button><button class="btn" id="btn-zo">Zoom −</button></div>
+        <div class="row"><button class="btn" id="btn-scan">Автоскан</button><button class="btn" id="btn-stop2">Стоп / центр</button></div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="ph"><span class="t">Сирена и динамик</span><span class="meta"><span id="siren-state">—</span></span></div>
+      <div class="pb">
+        <div class="row">
+          <button class="btn danger" id="btn-siren" style="flex:1.7;padding:10px 8px;font-weight:600">ВЫКЛЮЧИТЬ СИРЕНУ</button>
+          <button class="btn" id="btn-sound" style="flex:1">Звук вкл</button>
+        </div>
+        <div class="note" id="siren-note">стоп песни: флаг p2pcam в RAM + mute amixer</div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="ph"><span class="t">Свет и оптика</span><span class="meta"><span id="light-state">/8001 CGI</span></span></div>
+      <div class="pb">
+        <div class="grp"><div class="lbl"><span>Прожектор</span><span class="v">whitelight</span></div>
+          <div class="seg"><button data-path="/whitelight?mode=on">ВКЛ</button><button data-path="/whitelight?mode=off">ВЫКЛ</button><button data-path="/whitelight?mode=auto">АВТО</button></div></div>
+        <div class="grp"><div class="lbl"><span>ИК-подсветка</span><span class="v">irctrl</span></div>
+          <div class="seg"><button data-path="/irctrl?mode=on">ВКЛ</button><button data-path="/irctrl?mode=off">ВЫКЛ</button></div></div>
+        <div class="grp"><div class="lbl"><span>IR-cut фильтр</span><span class="v">ircut</span></div>
+          <div class="seg"><button data-path="/ircut?mode=day">ДЕНЬ</button><button data-path="/ircut?mode=night">НОЧЬ</button><button data-path="/ircut?mode=auto">АВТО</button></div></div>
+        <div class="grp"><div class="lbl"><span>Красная подсветка</span><span class="v">redinfra</span></div>
+          <div class="seg"><button data-path="/redinfra?mode=on">ВКЛ</button><button data-path="/redinfra?mode=off">ВЫКЛ</button></div></div>
+        <div class="grp"><div class="lbl"><span>Синий LED</span><span class="v">buleled</span></div>
+          <div class="seg"><button data-path="/buleled?mode=on">ВКЛ</button><button data-path="/buleled?mode=off">ВЫКЛ</button></div></div>
+        <div class="row" style="margin-top:9px">
+          <button class="btn sm" data-path="/reloadcfg">reloadcfg</button>
+          <button class="btn sm" data-path="/testdualsensor">testdualsensor</button>
+          <button class="btn sm" data-path="/ptzposition">ptzposition</button>
+        </div>
+        <div class="row"><button class="btn sm" data-path="/battery_info">battery_info</button><button class="btn sm" data-path="/adc">adc</button><button class="btn sm" data-path="/iwlist">iwlist</button></div>
+        <form class="raw" id="rawform"><input id="rawin" placeholder="/путь?параметр=значение" value="/whitelight?mode="><button class="btn sm" type="submit">GET</button></form>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="ph"><span class="t">Звук</span><span class="meta">/tmp/VOICE · WAV</span></div>
+      <div class="pb">
+        <div class="vlist" id="vlist"><span class="empty">загрузка…</span></div>
+        <div class="row"><button class="btn sm" id="btn-vref">Обновить список</button></div>
+        <div class="up" style="margin-top:8px"><input type="file" id="vfile" accept=".wav,audio/wav"><button class="btn sm amber" id="btn-vup">Загрузить WAV</button></div>
+        <div class="note" id="vnote">MP3 → только через ПК-панель (ffmpeg). WAV можно лить напрямую сюда.</div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="ph"><span class="t">Устройство</span><span class="meta">cfgsvr</span></div>
+      <div class="pb">
+        <dl class="kv">
+          <dt>MAC</dt><dd><MAC из cfgsvr></dd>
+          <dt>Серийный</dt><dd><серийный номер из cfgsvr></dd>
+          <dt>Прошивка</dt><dd>57.0.0.0308</dd>
+          <dt>RTSP main</dt><dd>rtsp://192.168.1.125:554/0/av0</dd>
+          <dt>RTSP sub</dt><dd>rtsp://192.168.1.125:554/0/av1</dd>
+        </dl>
+      </div>
+    </section>
+  </div>
+</div>
+<footer><span>camd · статический бинарь на камере (/bak/camweb/camd) · :8088 · стартует из /bak/custom_init.sh</span><span>ПК можно выключать</span></footer>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+let tt=null;function toast(m,ms=1800){const e=$("#toast");e.textContent=m;e.classList.add("show");clearTimeout(tt);tt=setTimeout(()=>e.classList.remove("show"),ms)}
+async function jget(u){const r=await fetch(u);if(!r.ok)throw new Error("HTTP "+r.status);return r.text()}
+async function jpost(u,b){const r=await fetch(u,{method:"POST",body:b});if(!r.ok)throw new Error("HTTP "+r.status);return r.text()}
+setInterval(()=>{$("#clock").textContent=new Date().toLocaleTimeString("ru-RU",{hour12:false})},1000);
+$("#clock").textContent=new Date().toLocaleTimeString("ru-RU",{hour12:false});
+
+/* stream */
+const live=$("#live"),stage=$("#stage");
+function connect(){stage.classList.remove("offline");live.src="/api/stream?t="+Date.now()}
+live.onload=()=>stage.classList.remove("offline");
+live.onerror=()=>stage.classList.add("offline");
+connect();
+$("#btn-reload").onclick=()=>{connect();toast("поток переподключён")};
+$("#btn-snap").onclick=()=>window.open("/api/snapshot?t="+Date.now(),"_blank");
+
+/* ptz */
+async function ptz(a){try{const r=await jget("/api/ptz?act="+a);$("#ptz-state").textContent=a===0?"стоп":String(r).slice(0,40)}catch(e){toast("PTZ: "+e.message)}}
+$$("#pad .btn").forEach(b=>{const a=+b.dataset.act;b.addEventListener("click",()=>ptz(a))});
+$("#btn-zi").onclick=()=>ptz(9);$("#btn-zo").onclick=()=>ptz(10);
+$("#btn-scan").onclick=()=>{ptz(11);toast("автоскан (стоп — отмена)")};
+$("#btn-stop2").onclick=()=>ptz(0);
+
+/* siren */
+async function audioStatus(){try{const j=JSON.parse(await jget("/api/audio?action=status"));const m=!!j.muted;const e=$("#siren-state");e.textContent=m?"звук ВЫКЛ":"звук вкл";e.style.color=m?"var(--red)":"var(--green)";$("#btn-siren").classList.toggle("on",m);$("#siren-note").textContent=m?"динамик заглушён (Gain(Out)=0)":"динамик активен (Gain(Out)="+j.level+")"}catch(e){}}
+$("#btn-siren").onclick=async()=>{try{await jget("/api/audio?action=stop");audioStatus();toast("СИРЕНА ВЫКЛЮЧЕНА / песня остановлена")}catch(e){toast("сирена: "+e.message)}};
+$("#btn-sound").onclick=async()=>{try{await jget("/api/audio?action=unmute");audioStatus();toast("звук включён")}catch(e){toast("звук: "+e.message)}};
+setInterval(audioStatus,8000);audioStatus();
+
+/* lights */
+async function cgi(path){const r=await fetch("/api/cgi?path="+encodeURIComponent(path));const t=await r.text();if(!r.ok)throw new Error(t||("HTTP "+r.status));return t}
+$$("[data-path]").forEach(b=>b.onclick=async()=>{const seg=b.closest(".seg");if(seg)seg.querySelectorAll("button").forEach(x=>x.classList.remove("on"));try{const t=await cgi(b.dataset.path);if(seg)b.classList.add("on");$("#light-state").textContent=b.dataset.path;toast(b.dataset.path+" → "+(t||"OK").slice(0,40))}catch(e){toast("CGI: "+e.message)}});
+$("#rawform").onsubmit=async ev=>{ev.preventDefault();const p=$("#rawin").value.trim();if(!p)return;try{const t=await cgi(p);toast(p+" → "+(t||"OK").slice(0,40))}catch(e){toast("CGI: "+e.message)}};
+
+/* voice */
+async function vload(){const box=$("#vlist");try{const j=JSON.parse(await jget("/api/voice/list"));const fs=j.files||[];if(!fs.length){box.innerHTML='<span class="empty">файлов нет</span>';return}box.innerHTML="";fs.forEach(f=>{const b=document.createElement("button");b.innerHTML="<span>"+f+"</span><span style='color:var(--dim)'>▶</span>";b.onclick=async()=>{try{await jget("/api/voice/play?file="+encodeURIComponent(f));toast("проигрывание: "+f)}catch(e){toast("play: "+e.message)}};box.appendChild(b)})}catch(e){box.innerHTML='<span class="empty">ошибка списка</span>'}}
+$("#btn-vref").onclick=vload;
+$("#btn-vup").onclick=async()=>{const file=$("#vfile").files[0];if(!file){toast("выберите .wav");return}if(!/\.wav$/i.test(file.name)){toast("только WAV (MP3 — через ПК)");return}$("#vnote").textContent="загрузка "+file.name+"…";try{const r=await fetch("/api/voice/upload?name="+encodeURIComponent(file.name),{method:"POST",body:file});const t=await r.text();if(!r.ok)throw new Error(t);$("#vnote").textContent="готово: "+file.name;toast("загружено: "+file.name);vload()}catch(e){$("#vnote").textContent="ошибка: "+e.message;toast("upload: "+e.message)}};
+vload();
+
+/* console */
+const term=$("#term");
+function out(t){term.textContent+=t;if(!t.endsWith("\n"))term.textContent+="\n";term.scrollTop=term.scrollHeight}
+async function run(cmd){out("$ "+cmd);try{const t=await jpost("/api/exec",cmd);$("#exec-state").textContent="uid=0";if(t)out(t.replace(/\n+$/,""))}catch(e){out("ошибка: "+e.message)}}
+$("#execform").onsubmit=async ev=>{ev.preventDefault();const c=$("#execin").value.trim();if(!c)return;$("#execin").value="";await run(c)};
+$$("#qchips button").forEach(b=>b.onclick=()=>run(b.dataset.cmd));
+</script>
+</body>
+</html>

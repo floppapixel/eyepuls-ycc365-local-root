@@ -1,0 +1,10 @@
+camweb/uploads/
+camweb/voicebank/
+camweb/server.out
+camweb/server.err
+camweb/_check.js
+__pycache__/
+*.pyc
+camd/ui_embed.h
+camd/camd
+
